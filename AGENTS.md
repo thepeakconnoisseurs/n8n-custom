@@ -404,3 +404,35 @@ satu-satunya variabel yang berubah adalah resep image, bukan versi n8n.
   seluruh container healthy dalam 1m 37s, launcher JS+Python registered,
   eksekusi awal berjalan normal (10/10 sukses), dan canary Python
   dieksekusi tuntas (`ok:true` + `+07:00`) lalu diarsipkan kembali.
+
+### 2026-12-10 — Upgrade major base ke n8n 3.5.5 (tahap 2, hapus gm dari main image)
+
+- Konteks: upgrade major dari `2.50.8` ke `stable` resmi `3.5.5` setelah
+  Migration Report v3 di `2.50.8` selesai diverifikasi bersih.
+- Base `3.5.5`: main image berpindah ke DHI Alpine `3.24` (`ID="dhi"`),
+  runner tetap Alpine `3.24.4`; Node `v26.13.1`, Python `3.13.18`, `pnpm
+  12.4.2` (binary statis 0755), `uv 0.8.14`; stock `n8n-task-runners.json`
+  tetap sama → `Dockerfile.runner` dan `n8n-task-runners.json` tidak diubah.
+- **Temuan smoke lokal & perbaikan resep (commit `60a265d`)**: `gm version`
+  di main image gagal (`Error loading shared library libGraphicsMagick.so.3`)
+  karena base `n8nio/n8n` 3.x menghapus `graphicsmagick` pasca Edit Image v2
+  beralih ke `napi-rs/canvas`, sehingga `/usr/bin/gm` hasil selective-COPY
+  kehilangan library bersama-nya (dan sempat tersamar oleh `| head -n 1`
+  tanpa `pipefail`). Solusi (selaras penghapusan `ffmpeg` 2026-09-30):
+  hapus `graphicsmagick` dan `/usr/bin/gm` dari `Dockerfile` main image
+  — `gm`, ImageMagick, dan `ffmpeg` tetap berfungsi penuh di image runner.
+- Smoke lokal ulang PASS (`n8n` 3.5.5; `git 2.54.1`/`jq-1.8.2`/`curl
+  8.23.0`; `ffmpeg`/`ffprobe`/`gm` absen by design di main; runner JS 9
+  paket `playwright-core 1.65.2` + 3 flag hardening; Chromium
+  `158.0.8127.107`; `ffmpeg 8.1.4`, GraphicsMagick `1.3.47`, ImageMagick
+  `7.1.2-36`; Python `pandas 3.1.2`/`numpy 2.5.5`/tz_localize `+07:00` +
+  `import src.main`; `/etc/n8n-task-runners.json` mode `644`).
+- CI `workflow_dispatch` (`n8n_base=3.5.5`, run `48363986630`, gitleaks +
+  build) hijau → publish `3.5.5`, `3.5.5-60a265d`, `60a265d`, dan `latest`
+  untuk kedua image.
+- Deploy produksi oleh repo deployment: dump pra-upgrade 1,1 GB (TOC 1.905
+  entri terverifikasi), `N8N_DEFAULT_BINARY_DATA_MODE=database` dipin
+  eksplisit dan 2 env usang era 2.x dibersihkan, 10 migrasi DB bersih,
+  cutover selesai 58 dtk, seluruh container healthy, launcher JS+Python
+  registered, eksekusi berjalan normal, dan canary Python dieksekusi tuntas
+  (`ok:true` + `+07:00`) lalu diarsipkan kembali.
