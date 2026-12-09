@@ -377,3 +377,30 @@ satu-satunya variabel yang berubah adalah resep image, bukan versi n8n.
   eksekusi manual success dgn output `ok:true` + sample tz `+07:00`
   (pandas/tz_localize utuh — allowlist & transitive imports tak beregresi),
   lalu diarsipkan kembali.
+
+### 2026-12-09 — Upgrade base ke n8n 2.50.8 (tahap 1 v2 pra-major 3.x)
+
+- Konteks kanal rilis: tag `stable` upstream sudah berpindah ke major
+  `3.5.5`, sementara garis `v2` terbaru adalah `2.50.8`. Dipilih upgrade
+  bertahap dengan pin `N8N_BASE=2.50.8` lebih dulu agar Migration Report v3
+  dapat dijalankan tuntas di `2.x` sebelum cutover `3.x` (mengingat UI
+  Migration Report dihapus sejak `3.5.0`).
+- Base `2.50.8`: Alpine `3.24` (`3.24.4` di runner), Node `v26.13.0`,
+  Python `3.13.18`, `pnpm 12.4.2` (binary statis 0755), `uv 0.8.14`, dan
+  stock `n8n-task-runners.json` identik dgn baseline 2.46.x → tidak ada
+  perubahan resep Dockerfile maupun config launcher.
+- Smoke lokal PASS semua (`n8n` 2.50.8; `git 2.54.1`/`gm 1.3.47`/
+  `jq-1.8.2`/`curl 8.23.0`, ffmpeg absen by design di main; 3 flag hardening
+  JS + 9 paket allowlist `playwright-core 1.65.2`; Chromium `158.0.8127.107`;
+  `ffmpeg 8.1.4`, GraphicsMagick `1.3.47`, ImageMagick `7.1.2-36` di runner;
+  `pandas 3.1.2`/`numpy 2.5.5`/tz_localize `+07:00` & `import src.main`
+  dengan flag sandbox `-I -B -X disable_remote_debug`; `/etc/n8n-task-runners.json`
+  mode `644`).
+- CI `workflow_dispatch` (`n8n_base=2.50.8`, run `48353438801`, gitleaks +
+  build) hijau → publish `2.50.8`, `2.50.8-b2836f0`, `b2836f0`, dan `latest`
+  untuk kedua image.
+- Deploy produksi oleh repo deployment: dump pra-upgrade 1,1 GB (TOC 1.613
+  entri terverifikasi), 4 container aplikasi recreate, 28 migrasi DB bersih,
+  seluruh container healthy dalam 1m 37s, launcher JS+Python registered,
+  eksekusi awal berjalan normal (10/10 sukses), dan canary Python
+  dieksekusi tuntas (`ok:true` + `+07:00`) lalu diarsipkan kembali.
