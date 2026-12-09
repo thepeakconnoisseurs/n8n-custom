@@ -21,7 +21,6 @@ FROM alpine:${ALPINE_VERSION} AS builder
 RUN apk add --no-cache \
         git \
         openssh-client \
-        graphicsmagick \
         jq \
         curl
 
@@ -39,8 +38,11 @@ USER root
 # main image anyway (selective-COPY can't satisfy alpine ffmpeg's ~120-lib
 # dependency tree — broken-latent since the 2.37.9 build) and all media
 # processing runs in the task runner image, whose ffmpeg works.
+# graphicsmagick/gm REMOVED 2026-12-10: upstream n8nio/n8n 3.x (DHI Alpine)
+# dropped GraphicsMagick after Edit Image v2 moved to napi-rs/canvas, leaving
+# a selective-copied /usr/bin/gm missing libGraphicsMagick.so.3. Image tools
+# (gm + ImageMagick + ffmpeg) remain fully intact in the task runner image.
 COPY --from=builder /usr/bin/git /usr/bin/git
-COPY --from=builder /usr/bin/gm /usr/bin/gm
 COPY --from=builder /usr/bin/jq /usr/bin/jq
 COPY --from=builder /usr/bin/curl /usr/bin/curl
 COPY --from=builder /usr/lib/libcurl*.so* /usr/lib/
