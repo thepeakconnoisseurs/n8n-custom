@@ -436,3 +436,33 @@ satu-satunya variabel yang berubah adalah resep image, bukan versi n8n.
   cutover selesai 58 dtk, seluruh container healthy, launcher JS+Python
   registered, eksekusi berjalan normal, dan canary Python dieksekusi tuntas
   (`ok:true` + `+07:00`) lalu diarsipkan kembali.
+
+### 2026-12-23 — Upgrade base ke n8n 3.7.4 (Alpine 3.25 di main + runner, Node 26.15.1)
+
+- Konteks: upgrade minor dalam garis `3.x` dari `3.5.5` ke `stable` resmi
+  `3.7.4` (mencakup patch 4 advisory keamanan sejak `3.5.6`/`3.6.1`,
+  perbaikan self-healing pool Postgres, durable scheduler lease, queue
+  recovery sub-execution, serta Node.js `26.15.1`; tanpa breaking change).
+- Base `3.7.4`: kedua image naik ke Alpine `3.25` (`n8nio/n8n:3.7.4` =
+  Alpine `3.25.0`, `n8nio/runners:3.7.4` = Alpine `3.25.1`); Node
+  `v26.15.1`, Python `3.13.18`, `pnpm` tetap binary statis `0755`,
+  `uv 0.8.14`, dan stock `n8n-task-runners.json` identik (0 diff) dengan
+  baseline `3.5.5`. Upstream menghapus `pip` dari runner, tidak berdampak
+  karena resep memakai `uv pip install`.
+- Perubahan resep (commit `9de7a2a`): `ARG ALPINE_VERSION` dinaikkan
+  `3.24` → `3.25` di `Dockerfile` dan `Dockerfile.runner` (push `[skip ci]`
+  lalu dispatch ter-pin `n8n_base=3.7.4`).
+- Smoke lokal PASS semua (`n8n` `3.7.4`; `git 2.56.1`/`jq-1.8.2`/
+  `curl 8.24.0`, `ffmpeg`/`ffprobe`/`gm` absen by design di main; runner
+  JS 9 paket `playwright-core 1.66.1` + 3 flag hardening; Chromium
+  `159.0.8154.58`; `ffmpeg 9.1`, GraphicsMagick `1.3.49`, ImageMagick
+  `7.1.2-38`; Python `pandas 3.1.2`/`numpy 2.5.5`/tz_localize `+07:00` +
+  `import src.main`; `/etc/n8n-task-runners.json` mode `644`).
+- CI `workflow_dispatch` (`n8n_base=3.7.4`, run `51205936497`, gitleaks
+  + build) hijau → publish `3.7.4`, `3.7.4-9de7a2a`, `9de7a2a`, dan
+  `latest` untuk kedua image.
+- Deploy produksi oleh repo deployment: dump pra-upgrade 1,0 GB (TOC 1.970
+  entri terverifikasi), 26 migrasi DB bersih, 6/6 container healthy dalam
+  97 dtk, launcher JS+Python registered, header CSP aktif normal, eksekusi
+  berjalan normal tanpa error, dan canary Python dieksekusi tuntas
+  (`ok:true` + `+07:00`) lalu diarsipkan kembali.
